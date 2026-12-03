@@ -8,7 +8,7 @@ The reading copy mends grammar. The unedited original sits on the same page. Tit
 
 Thai and Chinese cover the site frame, the first entry, Day 9 (Three Years in Shanghai), and the return of 15 April 2025. The other entries stay in his English.
 
-The About page is three dates only: 14 September 2015, 15 April 2025, and 4 October 2026. The same later distance is in the margin of the first entry, the return, and About. The Shanghai entry’s margin is limited to the fieldwork note (resident from 21 June 2013, after visits 2006–2013; Jing’an Villa near Nanjing West Road) and the later reading edition at [shanghai.nonarkara.org](https://shanghai.nonarkara.org), which the 2015 post did not know.
+The About page is three dates — 14 September 2015, 15 April 2025, and 4 October 2026 — then a record of essays and drafts read from `data/essays.json`. An entry's title and date stay plain text while its `url` is empty. The same later distance is in the margin of the first entry, the return, and About. The Shanghai entry’s margin is limited to the fieldwork note (resident from 21 June 2013, after visits 2006–2013; Jing’an Villa near Nanjing West Road) and the later reading edition at [shanghai.nonarkara.org](https://shanghai.nonarkara.org), which the 2015 post did not know.
 
 Six later rooms are names only. They stay empty until a real sourced note exists.
 

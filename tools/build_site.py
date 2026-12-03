@@ -5,6 +5,10 @@ Reads the unpacked WordPress export (default /tmp/wp-export) and writes HTML
 into the repository root. Images are rewritten through media/map.json when a
 local mirror exists. Grammar mending uses LanguageTool when it is installed,
 limited to a short allow-list, plus hand fixes for three entries.
+
+The About page's essay record is data/essays.json. `python3 tools/build_site.py --about`
+rewrites only that page, without the WordPress export. Set an entry's `url`
+to link its date and title.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ from i18n_posts import BODIES, HAND  # noqa: E402
 
 EXPORT = Path("/tmp/wp-export")
 MAP_PATH = ROOT / "media" / "map.json"
+ESSAYS_PATH = ROOT / "data" / "essays.json"
 MONTHS = [
     "",
     "January",
@@ -753,6 +758,61 @@ def render_index(posts_located, pages_located):
     write(ROOT / "index.html", shell("Non Arkaraprasertkul — Diary", body, "/", lede_en))
 
 
+def load_essays() -> list[dict]:
+    """Oldest first. `url` is the only field that turns a row into a link."""
+    try:
+        raw = json.loads(ESSAYS_PATH.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise SystemExit(f"missing essay record at {ESSAYS_PATH}") from None
+    if not isinstance(raw, list):
+        raise SystemExit(f"{ESSAYS_PATH} must be a JSON array")
+    cleaned = []
+    for i, item in enumerate(raw):
+        if not isinstance(item, dict):
+            raise SystemExit(f"essay {i} must be an object")
+        date = str(item.get("date") or "").strip()
+        title = str(item.get("title") or "").strip()
+        description = str(item.get("description") or "").strip()
+        url = str(item.get("url") or "").strip()
+        try:
+            dt.date.fromisoformat(date)
+        except ValueError:
+            raise SystemExit(f"essay {i} has a bad date: {date}") from None
+        if not title or not description:
+            raise SystemExit(f"essay {i} needs a title and a description")
+        if url and not url.startswith(("https://", "http://")):
+            raise SystemExit(f"essay {i} url must be http(s) or empty")
+        cleaned.append((i, {"date": date, "title": title, "description": description, "url": url}))
+    cleaned.sort(key=lambda pair: (pair[1]["date"], pair[0]))
+    return [entry for _, entry in cleaned]
+
+
+def render_essay_record() -> str:
+    rows = []
+    for entry in load_essays():
+        iso = entry["date"]
+        line = (
+            f'<time datetime="{iso}">{esc(fmt_date(iso))}</time>'
+            f'<span class="ttl">{esc(entry["title"])}</span>'
+        )
+        if entry["url"]:
+            head = f'<a class="line" href="{esc(entry["url"])}">{line}</a>'
+        else:
+            head = f'<div class="line">{line}</div>'
+        rows.append(f"<li>{head}<p class=\"desc\">{esc(entry['description'])}</p></li>")
+    note = esc(
+        "Listed as a record. Titles and dates are not links until Non supplies published URLs."
+    )
+    inner = "\n    ".join(rows)
+    return f"""<section class="essay-record" lang="en" aria-labelledby="essays-drafts">
+  <h2 id="essays-drafts">Essays and drafts</h2>
+  <p class="record-note">{note}</p>
+  <ol>
+    {inner}
+  </ol>
+</section>"""
+
+
 def render_about():
     def block(iso, en, th, zh):
         return f"""<article>
@@ -790,6 +850,7 @@ def render_about():
     </div>
     {margin_html("hindsight")}
   </article>
+  {render_essay_record()}
 </main>"""
     about_desc = "Three dates: 14 September 2015, when he started the diary; 15 April 2025, when he returned; and 4 October 2026, the later margin."
     write(ROOT / "about" / "index.html", shell("About — Non Arkaraprasertkul", body, "/about/", about_desc))
@@ -872,7 +933,7 @@ The reading copy mends grammar. The unedited original sits on the same page. Tit
 
 Thai and Chinese cover the site frame, the first entry, Day 9 (Three Years in Shanghai), and the return of 15 April 2025. The other entries stay in his English.
 
-The About page is three dates only: 14 September 2015, 15 April 2025, and 4 October 2026. The same later distance is in the margin of the first entry, the return, and About. The Shanghai entry’s margin is limited to the fieldwork note (resident from 21 June 2013, after visits 2006–2013; Jing’an Villa near Nanjing West Road) and the later reading edition at [shanghai.nonarkara.org](https://shanghai.nonarkara.org), which the 2015 post did not know.
+The About page is three dates — 14 September 2015, 15 April 2025, and 4 October 2026 — then a record of essays and drafts read from `data/essays.json`. An entry's title and date stay plain text while its `url` is empty. The same later distance is in the margin of the first entry, the return, and About. The Shanghai entry’s margin is limited to the fieldwork note (resident from 21 June 2013, after visits 2006–2013; Jing’an Villa near Nanjing West Road) and the later reading edition at [shanghai.nonarkara.org](https://shanghai.nonarkara.org), which the 2015 post did not know.
 
 Six later rooms are names only. They stay empty until a real sourced note exists.
 
@@ -951,4 +1012,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "--about":
+        render_about()
+    else:
+        main()
